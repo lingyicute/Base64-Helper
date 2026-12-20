@@ -57,6 +57,14 @@ test('76 列换行不会在末尾留下空行', () => {
   assert.deepEqual(core.formatB64('A'.repeat(153), { wrap: true }).split('\n').map((l) => l.length), [76, 76, 1]);
 });
 
+test('76 列换行跨批次时不重行、不漏行', () => {
+  for (const n of [1024 * 76 - 1, 1024 * 76, 1024 * 76 + 1, 2048 * 76]) {
+    const raw = 'AB+/C'.repeat(Math.ceil(n / 5)).slice(0, n);
+    const expected = raw.replaceAll('+', '-').replaceAll('/', '_').match(/.{1,76}/g).join('\n');
+    assert.equal(core.formatB64(raw, { wrap: true, urlsafe: true }), expected);
+  }
+});
+
 test('非法 Base64 给出明确错误', () => {
   assert.throws(() => core.decodeB64('QU*D'), /第 3 个字符/);
   assert.throws(() => core.decodeB64('Q'), /长度无效/);
