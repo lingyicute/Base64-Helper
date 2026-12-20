@@ -141,6 +141,15 @@ test('识别容器、数据库和字体的二进制头部', () => {
   }
 });
 
+test('自闭合的 SVG 根元素也能识别，且保留文本', () => {
+  for (const text of ['<svg/>', '<?xml version="1.0"?>\n<svg/>']) {
+    const info = core.analyze(enc(text), null);
+    assert.equal(info.ext, 'svg');
+    assert.equal(info.text, text);
+  }
+  assert.equal(core.analyze(enc('<svg-icon/>'), null).mime, 'text/plain');
+});
+
 test('sniff 按文件头识别类型', () => {
   const mime = (b) => core.analyze(Uint8Array.from(b), null).mime;
   assert.equal(mime([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'image/png');
