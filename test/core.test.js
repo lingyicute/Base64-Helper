@@ -261,6 +261,13 @@ test('safeFileName：设备名变体与超长文件名', () => {
   assert.equal(core.safeFileName('ok.txt', 'x'), 'ok.txt');
 });
 
+test('下载文件名的设备名前缀计入 200 字节', () => {
+  const reserved = core.safeFileName('CON.' + 'a'.repeat(220) + '.png.', 'x');
+  assert.ok(reserved.startsWith('_CON.') && reserved.endsWith('.png'));
+  assert.equal(Buffer.byteLength(reserved), 200);
+  assert.equal(core.safeFileName('NUL' + ' '.repeat(200) + 'a.txt', 'x'), '_NUL.txt');
+});
+
 test('sniff：区分 Matroska 与 WebM，识别 3GPP；无声明类型的 HTML / XML', () => {
   const ebml = (doc) => Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0x93, 0x42, 0x82, 0x88, ...Buffer.from(doc)]);
   assert.deepEqual([core.analyze(ebml('matroska'), null).mime, core.analyze(ebml('matroska'), null).ext], ['video/x-matroska', 'mkv']);
