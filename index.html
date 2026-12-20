@@ -746,12 +746,13 @@ function saveFile(data,name,mime){
 }
 // 去掉路径分隔符、控制字符，以及 Windows 不允许的结尾点 / 空格；CON、NUL 等设备名（含 "CON .txt"、"COM¹"）加下划线前缀；
 // 文件名按 UTF-8 计最多 MAX_NAME_BYTES 字节（多数文件系统的上限是 255 字节），超长时保留扩展名
-function safeFileName(name,fallback){
+function safeFileName(name,fallback,suffix=''){
+  const max=MAX_NAME_BYTES-encoder.encode(suffix).length;
   const device=/^(con|prn|aux|nul|com[1-9\u00b9\u00b2\u00b3]|lpt[1-9\u00b9\u00b2\u00b3]) *(\.|$)/i;
   let n=String(name).trim().replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g,'_').replace(/[. ]+$/,'')||fallback;
   if(device.test(n))n='_'+n;
-  if(encoder.encode(n).length>MAX_NAME_BYTES){
-    const ext=(/\.[^.\s]{1,16}$/.exec(n)||[''])[0],limit=MAX_NAME_BYTES-encoder.encode(ext).length;
+  if(encoder.encode(n).length>max){
+    const ext=(/\.[^.\s]{1,16}$/.exec(n)||[''])[0],limit=max-encoder.encode(ext).length;
     let base='',used=0;
     for(const ch of n.slice(0,n.length-ext.length)){const b=encoder.encode(ch).length;if(used+b>limit)break;base+=ch;used+=b}
     // 截断也可能只留下设备名和空格
@@ -759,7 +760,7 @@ function safeFileName(name,fallback){
     if(device.test(base))base='_'+base;
     n=base+ext;
   }
-  return n||fallback;
+  return (n||fallback)+suffix;
 }
 const MAX_NAME_BYTES=200;
 const supportStates=new WeakMap();
@@ -1471,7 +1472,7 @@ function renderEnc(){
 setupDrop($('#dzEnc'),$('#inEnc'),loadEncFile);
 $('#encRemove').addEventListener('click',resetEnc);
 $('#encCopy').addEventListener('click',async()=>{if(enc.out)toast(await copyText(enc.out)?'已复制完整的 Base64 结果':'复制失败，数据可能过大，请使用下载')});
-$('#encDl').addEventListener('click',()=>{if(enc.out&&enc.file){saveFile(enc.out,enc.file.name+'.base64.txt','text/plain;charset=utf-8');toast('已开始下载')}});
+$('#encDl').addEventListener('click',()=>{if(enc.out&&enc.file){saveFile(enc.out,safeFileName(enc.file.name,'file','.base64.txt'),'text/plain;charset=utf-8');toast('已开始下载')}});
 
 /* ============ Base64 → 文件 ============ */
 const dec={fileText:null,srcName:'',bytes:null,info:null,nameEdited:false,reader:null,lastInput:null,pending:false};

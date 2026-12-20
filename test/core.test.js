@@ -268,6 +268,13 @@ test('下载文件名的设备名前缀计入 200 字节', () => {
   assert.equal(core.safeFileName('NUL' + ' '.repeat(200) + 'a.txt', 'x'), '_NUL.txt');
 });
 
+test('编码下载保留原扩展名并为 .base64.txt 预留空间', () => {
+  const encoded = core.safeFileName('😀'.repeat(80) + '.png', 'file', '.base64.txt');
+  assert.ok(encoded.endsWith('.png.base64.txt'));
+  assert.ok(Buffer.byteLength(encoded) <= 200);
+  assert.equal(core.safeFileName('a:b.png', 'file', '.base64.txt'), 'a_b.png.base64.txt');
+});
+
 test('sniff：区分 Matroska 与 WebM，识别 3GPP；无声明类型的 HTML / XML', () => {
   const ebml = (doc) => Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0x93, 0x42, 0x82, 0x88, ...Buffer.from(doc)]);
   assert.deepEqual([core.analyze(ebml('matroska'), null).mime, core.analyze(ebml('matroska'), null).ext], ['video/x-matroska', 'mkv']);
