@@ -198,6 +198,11 @@ test('截断预览不会切开代理对', () => {
   assert.ok(!/[\ud800-\udbff]\n/.test(clipped));
 });
 
+test('长文本末尾的相邻代理对与孤立代理项按码点计数', () => {
+  const input = 'a'.repeat(100000) + '\ud800😀🚀\udc00\ud800';
+  assert.equal(core.computeTask({ type: 'encode', input, opts: {} }).inputChars, 100005);
+});
+
 test('字符计数按码点处理中文、代理对和孤立代理项', () => {
   for (const input of ['ABC', '中文', 'A😀你', '\ud800X\udfff', '\ud800😀']) {
     assert.equal(core.computeTask({ type: 'encode', input, opts: {} }).inputChars, Array.from(input).length);
