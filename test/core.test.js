@@ -72,6 +72,14 @@ test('Data URI：base64、百分号编码与缺失标记', () => {
   assert.deepEqual(bytes(core.decodeB64('data:image/png,QUJD')), Array.from(enc('ABC')));
 });
 
+test('Data URI：未标记的百分号载荷和 PEM 文本不再被二次解码', () => {
+  const prefix = 'data:application/octet-stream';
+  assert.deepEqual(core.decodeB64(prefix + ',%41%42%43%44').bytes, enc('ABCD'));
+  assert.deepEqual(core.decodeB64(prefix + ';base64,QUJD%2Fw%3D%3D').bytes, Uint8Array.of(65, 66, 67, 255));
+  const pem = '-----BEGIN X-----QUJD-----END X-----';
+  assert.deepEqual(core.decodeB64('data:text/plain,' + pem), { bytes: enc(pem), mime: 'text/plain' });
+});
+
 test('Data URI：畸形媒体类型被忽略', () => {
   const r = core.decodeB64('data:base64,QUJD');
   assert.equal(r.mime, null);

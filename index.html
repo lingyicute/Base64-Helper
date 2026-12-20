@@ -853,7 +853,7 @@ function decodeB64(input){
   if(/^base64,/i.test(s))s=s.slice(7);
   // PEM 封装（-----BEGIN …----- / -----END …-----）：只解码正文，否则边界行会被当成 Base64 字符悄悄解出乱码
   // 块前后允许带说明文字（openssl 输出的 Bag Attributes、证书链里的注释等），这些文字同样不属于正文
-  const begins=s.match(/-----BEGIN [^\r\n]+?-----/g);
+  const begins=!/^data:/i.test(s)&&s.match(/-----BEGIN [^\r\n]+?-----/g);
   if(begins||/^-----BEGIN /.test(s)){
     if(begins&&begins.length>1)throw new Error('检测到多个 PEM 块，请一次只粘贴一个');
     // 标签允许含单个连字符（RFC 7468，如 PRIVACY-ENHANCED MESSAGE），因此用惰性匹配而不是排除 \"-\"
@@ -883,8 +883,8 @@ function decodeB64(input){
     else if(mime&&!/^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(mime))mime=null;
     // 没有 ;base64 标记的 Data URI，载荷是百分号编码的原始数据（RFC 2397）
     if(!marked){
-      if(!mime||/^text\/|json|xml|javascript|svg/i.test(mime)||/[^A-Za-z0-9+\/=_\s%-]/.test(s))plain=true;
-      // 其它类型（如 image/png,%89PNG…）：先按用户可能漏写 ;base64 尝试，失败再回退到百分号解码
+      if(!mime||/%[0-9a-f]{2}/i.test(s)||/^text\/|json|xml|javascript|svg/i.test(mime)||/[^A-Za-z0-9+\/=_\s%-]/.test(s))plain=true;
+      // 未转义的其它类型（如 image/png,QUJD）：先按用户可能漏写 ;base64 尝试，失败再回退到百分号解码
       else lenient=true;
     }
   }
