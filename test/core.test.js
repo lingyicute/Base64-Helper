@@ -95,6 +95,11 @@ test('百分号解码保留原始 UTF-8、加号和不完整的转义，只解�
   assert.deepEqual(core.percentToBytes('%%41%'), enc('%A%'));
 });
 
+test('Data URI：省略媒体类型和分号时，base64 后仍可带参数', () => {
+  assert.deepEqual(core.decodeB64('data:BASE64;charset=utf-8,QUJD'), { bytes: enc('ABC'), mime: null });
+  assert.deepEqual(core.decodeB64('data:;name=base64,QUJD').bytes, enc('QUJD'));
+});
+
 test('Data URI：畸形媒体类型被忽略', () => {
   const r = core.decodeB64('data:base64,QUJD');
   assert.equal(r.mime, null);
