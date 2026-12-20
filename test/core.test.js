@@ -158,7 +158,9 @@ test('PEM：块前后可带说明文字，PGP 装甲的 CRC 行被忽略，标�
   const body = '-----BEGIN CERTIFICATE-----\nQUJD\nREVG\n-----END CERTIFICATE-----';
   assert.deepEqual(bytes(core.decodeB64('Bag Attributes\n  friendlyName: x\n' + body + '\nsome trailing note')), Array.from(enc('ABCDEF')));
   const pgp = '-----BEGIN PGP MESSAGE-----\nVersion: x\n\nQUJD\n=abcd\n-----END PGP MESSAGE-----';
-  assert.deepEqual(bytes(core.decodeB64(pgp)), Array.from(enc('ABC')));
+  for (const eol of ['\n', '\r', '\r\n']) {
+    assert.deepEqual(core.decodeB64(pgp.replaceAll('\n', eol)).bytes, enc('ABC'));
+  }
   assert.throws(() => core.decodeB64('-----BEGIN A-----\nQUJD\n-----END B-----'), /标签不一致/);
 });
 

@@ -873,7 +873,7 @@ function decodeB64(input){
     // RFC 1421 的 "Proc-Type: …" 之类头部行不属于 Base64 正文；PGP 装甲末尾的 "=XXXX" 是 CRC24 校验行
     // 头部可以折叠成多行（续行以空白开头），这些续行同样不属于正文
     let inHeader=false;
-    const body=pem[2].split(/\r?\n/).filter(l=>{
+    const body=pem[2].split(/\r\n|[\r\n]/).filter(l=>{
       if(/^[A-Za-z][A-Za-z0-9-]*:/.test(l)){inHeader=true;return false}
       if(inHeader&&/^[ \t]+\S/.test(l))return false;
       inHeader=false;
