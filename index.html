@@ -1527,7 +1527,7 @@ function runDec(){
   dispatchTask('file-decode',request,result=>{
     setBusy(decProgress,false);
     dec.pending=false;setAttr(decField,'aria-busy',false);setFieldError(decField,false);
-    if(result.empty){clearPreview(decPreview);decResult.hidden=true;setSupport(decSupport,'');return}
+    if(result.empty){dec.nameEdited=false;clearPreview(decPreview);decResult.hidden=true;setSupport(decSupport,'');return}
     const {bytes,mime,info}=result;
     dec.bytes=bytes;dec.info={mime:info.mime,ext:info.ext};
     setSupport(decSupport,'解码成功 · '+fmtBytes(bytes.length));
