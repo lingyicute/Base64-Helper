@@ -313,6 +313,19 @@ test('sniff：区分 Matroska 与 WebM，识别 3GPP；无声明类型的 HTML /
   assert.equal(core.analyze(Uint8Array.of(0, 1, 2), null).mime, 'application/octet-stream');
 });
 
+test('交换使用实际解码结果，包括空文本，但不交换二进制', () => {
+  const bind = new Function('$', 'textState', 'textIn', 'setTextMode', 'toast',
+    between("$('#btnSwap').addEventListener", 'outField.addEventListener'));
+  for (const input of ['data:text/plain,', 'QUJD', '/w==']) {
+    const result = core.computeTask({ type: 'decode', input });
+    const state = { ...result, mode: 'decode', out: result.info.text || '' };
+    const field = { value: input };
+    bind(() => ({ addEventListener: (_, click) => click() }), state, field, mode => { state.mode = mode; }, () => {});
+    assert.equal(field.value, result.info.text ?? input);
+    assert.equal(state.mode, result.info.text === null ? 'decode' : 'encode');
+  }
+});
+
 test('页面不引用任何外部资源（只有页脚的链接可以指向外部）', () => {
   assert.match(html, /connect-src 'none'/);
   const refs = html.match(/\s(?:src|href|action|poster|srcset)=["']?(?:https?:)?\/\/[^"'\s>]+/gi) || [];

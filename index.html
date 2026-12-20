@@ -1379,8 +1379,8 @@ $('#btnTextDl').addEventListener('click',()=>{
 });
 $('#btnSwap').addEventListener('click',()=>{
   const next=textState.mode==='encode'?'decode':'encode';
-  if(textState.out){textIn.value=textState.out}
-  else if(textState.bytes&&textState.info.text===null){toast('二进制结果无法作为文本输入，请使用“下载文件”');return}
+  if(textState.bytes&&textState.info.text===null){toast('二进制结果无法作为文本输入，请使用“下载文件”');return}
+  if(textState.out||textState.bytes)textIn.value=textState.out;
   setTextMode(next);
 });
 outField.addEventListener('dblclick',()=>textOut.select());
