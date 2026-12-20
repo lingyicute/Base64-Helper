@@ -726,7 +726,11 @@ const MAX_ENC_BYTES=380*1024*1024,MAX_DEC_BYTES=500*1024*1024;
 const tooLargeMsg=(size,max)=>'文件过大（'+fmtBytes(size)+'），浏览器无法一次性读入内存，请拆分后再处理（上限约 '+fmtBytes(max)+'）';
 const numberFormatter=new Intl.NumberFormat('zh-CN');
 const fmtNum=n=>numberFormatter.format(n);
-function countChars(s){let n=0;for(const _ of s)n++;return n}
+function countChars(s){
+  // 不含高代理项时，UTF-16 长度就是码点数（包括所有 Base64 输出）
+  if(!/[\uD800-\uDBFF]/.test(s))return s.length;
+  let n=0;for(const _ of s)n++;return n;
+}
 let snT;
 function toast(msg){const s=$('#snackbar');s.textContent=msg;s.classList.add('show');clearTimeout(snT);snT=setTimeout(()=>s.classList.remove('show'),2600)}
 async function copyText(t){

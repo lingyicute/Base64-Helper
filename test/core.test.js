@@ -154,6 +154,15 @@ test('截断预览不会切开代理对', () => {
   assert.ok(!/[\ud800-\udbff]\n/.test(clipped));
 });
 
+test('字符计数按码点处理中文、代理对和孤立代理项', () => {
+  for (const input of ['ABC', '中文', 'A😀你', '\ud800X\udfff', '\ud800😀']) {
+    assert.equal(core.computeTask({ type: 'encode', input, opts: {} }).inputChars, Array.from(input).length);
+  }
+  const result = core.computeTask({ type: 'decode', input: '8J+YgA==', counts: true });
+  assert.equal(result.inputChars, 8);
+  assert.equal(result.outputChars, 1);
+});
+
 test('computeTask：空白输入在 skipEmpty 下视为空', () => {
   assert.deepEqual(core.computeTask({ type: 'decode', input: '  \n', skipEmpty: true }), { empty: true });
   const r = core.computeTask({ type: 'encode', input: '你好', opts: {}, counts: true });
