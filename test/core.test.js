@@ -65,6 +65,16 @@ test('76 列换行跨批次时不重行、不漏行', () => {
   }
 });
 
+test('标准和宽松解码路径对填充与混合字母表的处理一致', () => {
+  for (const s of ['QQ', 'QQ=', 'QQ==', 'Q Q=', 'QQ%3D%3D']) {
+    assert.deepEqual(core.b64PayloadToBytes(s), enc('A'));
+  }
+  assert.deepEqual(core.b64PayloadToBytes('+/+/'), core.b64PayloadToBytes('-/+_'));
+  for (const s of ['A===', 'AA=A', 'AAAAAA=*', 'AA*=']) {
+    assert.throws(() => core.b64PayloadToBytes(s), /填充符|不是合法/);
+  }
+});
+
 test('非法 Base64 给出明确错误', () => {
   assert.throws(() => core.decodeB64('QU*D'), /第 3 个字符/);
   assert.throws(() => core.decodeB64('Q'), /长度无效/);
