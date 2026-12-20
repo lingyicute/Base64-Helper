@@ -52,6 +52,19 @@ test('编码 / 解码往返，覆盖全部格式选项', () => {
   }
 });
 
+test('文件仅去填充时不用跨线程传输，转换字母表或换行仍走后台', () => {
+  const needsWorker = new Function(between('const WORKER_THRESHOLD', 'const latestTasks') +
+    between('function needsBackgroundTask', 'function dispatchTask') + 'return needsBackgroundTask;')();
+  for (const tail of ['QQ==', 'QUI=', 'QUJD']) {
+    const input = 'A'.repeat(256 * 1024) + tail;
+    const request = { type: 'format', input, opts: { nopad: true } };
+    assert.equal(needsWorker(request), false);
+    assert.equal(core.computeTask(request).out, input.replace(/=+$/, ''));
+    assert.equal(needsWorker({ ...request, opts: { nopad: true, wrap: true } }), true);
+    assert.equal(needsWorker({ ...request, opts: { nopad: true, urlsafe: true } }), true);
+  }
+});
+
 test('76 列换行不会在末尾留下空行', () => {
   assert.deepEqual(core.formatB64('A'.repeat(152), { wrap: true }).split('\n').map((l) => l.length), [76, 76]);
   assert.deepEqual(core.formatB64('A'.repeat(153), { wrap: true }).split('\n').map((l) => l.length), [76, 76, 1]);

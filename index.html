@@ -814,7 +814,7 @@ function bytesToB64(bytes){
 }
 function formatB64(s,o){
   if(o.urlsafe)s=s.replace(/\+/g,'-').replace(/\//g,'_');
-  if(o.nopad)s=s.replace(/=+$/,'');
+  if(o.nopad&&s.endsWith('='))s=s.slice(0,s.endsWith('==')?-2:-1);
   if(o.wrap&&s.length>76){
     // 每批合并 1024 行，避免大文件同时保留数百万个分行切片
     const blocks=[],lines=[];
@@ -1178,8 +1178,8 @@ function needsBackgroundTask(request){
   if(request.input.length<WORKER_THRESHOLD)return false;
   if(request.type==='format'){
     const o=request.opts;
-    // A prefix or an unchanged string needs no cross-thread copy, even for big files.
-    if(o.datauri||(!o.urlsafe&&!o.nopad&&!o.wrap))return false;
+    // 添加前缀或去掉末尾填充无需跨线程复制整个文件。
+    if(o.datauri||(!o.urlsafe&&!o.wrap))return false;
   }
   return true;
 }
