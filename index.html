@@ -808,15 +808,24 @@ function formatB64(s,o){
 function formatKey(o){return [o.urlsafe,o.nopad,o.wrap].map(Number).join('')}
 // 按 RFC 2397 解码百分号编码的 Data URI 载荷：%XX 还原为字节，其余字符按 UTF-8 编码
 function percentToBytes(s){
-  const chunks=[];let total=0;
-  for(const part of s.split(/(%[0-9a-f]{2})/i)){
-    if(!part)continue;
-    const c=/^%[0-9a-f]{2}$/i.test(part)?Uint8Array.of(parseInt(part.slice(1),16)):encoder.encode(part);
-    chunks.push(c);total+=c.length;
+  const bytes=encoder.encode(s);
+  let out=bytes.indexOf(37); // %
+  if(out<0)return bytes;
+  function hex(c){
+    if(c>=48&&c<=57)return c-48;
+    if(c>=65&&c<=70)return c-65+10;
+    if(c>=97&&c<=102)return c-97+10;
+    return -1;
   }
-  const bytes=new Uint8Array(total);let off=0;
-  for(const c of chunks){bytes.set(c,off);off+=c.length}
-  return bytes;
+  // 在 UTF-8 缓冲区内原地压缩，避免为每个 %XX 创建字符串和数组
+  for(let i=out;i<bytes.length;i++){
+    if(bytes[i]===37&&i+2<bytes.length){
+      const hi=hex(bytes[i+1]),lo=hex(bytes[i+2]);
+      if(hi>=0&&lo>=0){bytes[out++]=(hi<<4)|lo;i+=2;continue}
+    }
+    bytes[out++]=bytes[i];
+  }
+  return out===bytes.length?bytes:bytes.slice(0,out);
 }
 function b64PayloadToBytes(s){
   if(/%[0-9a-f]{2}/i.test(s)){try{s=decodeURIComponent(s)}catch(e){}}

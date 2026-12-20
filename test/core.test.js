@@ -80,6 +80,13 @@ test('Data URI：未标记的百分号载荷和 PEM 文本不再被二次解码'
   assert.deepEqual(core.decodeB64('data:text/plain,' + pem), { bytes: enc(pem), mime: 'text/plain' });
 });
 
+test('百分号解码保留原始 UTF-8、加号和不完整的转义，只解码一次', () => {
+  const all = Uint8Array.from({ length: 256 }, (_, i) => i);
+  assert.deepEqual(core.percentToBytes(Array.from(all, b => '%' + b.toString(16).padStart(2, '0')).join('')), all);
+  assert.deepEqual(core.percentToBytes('😀+%E4%BD%A0%2541%g0%0G%a'), enc('😀+你%41%g0%0G%a'));
+  assert.deepEqual(core.percentToBytes('%%41%'), enc('%A%'));
+});
+
 test('Data URI：畸形媒体类型被忽略', () => {
   const r = core.decodeB64('data:base64,QUJD');
   assert.equal(r.mime, null);
@@ -209,6 +216,7 @@ test('Worker 源码只依赖 helpers 列表中的函数（在隔离上下文中�
   const d = run({ type: 'decode', input: 'data:image/png;base64,iVBORw0KGgo=', counts: true });
   assert.equal(d.result.info.mime, 'image/png');
   assert.equal(run({ type: 'format', input: 'QUJD', opts: { datauri: true }, mime: 'text/plain' }).result.out, 'data:text/plain;base64,QUJD');
+  assert.equal(run({ type: 'decode', input: 'data:,%E4%BD%A0' }).result.info.text, '你');
   const bad = run({ type: 'decode', input: 'QU*D', counts: true });
   assert.match(bad.error, /第 3 个字符/);
   assert.equal(bad.inputChars, 4);
