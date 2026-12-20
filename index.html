@@ -971,8 +971,9 @@ function sniff(b){
   }
   // EBML 头里的 DocType 区分 WebM 与 Matroska
   if(eq([0x1A,0x45,0xDF,0xA3]))return String.fromCharCode(...b.subarray(4,64)).indexOf('matroska')>=0?T('video/x-matroska','mkv','video'):T('video/webm','webm','video');
-  if(asc('OggS'))return T('audio/ogg','ogg','audio');
-  if(asc('fLaC'))return T('audio/flac','flac','audio');
+  // Ogg 版本为 0；FLAC 首块是 34 字节的 STREAMINFO，最高位表示是否为最后一块
+  if(asc('OggS')&&b[4]===0)return T('audio/ogg','ogg','audio');
+  if(asc('fLaC')&&(b[4]===0||b[4]===0x80)&&eq([0,0,34],5))return T('audio/flac','flac','audio');
   if(asc('ID3')&&b[3]>=2&&b[3]<=4&&b[4]===0)return T('audio/mpeg','mp3','audio');
   // ADTS AAC：同步字 FFF + layer 00
   if(n>=7&&b[0]===0xFF&&(b[1]&0xF6)===0xF0&&((b[2]>>2)&0x0F)<13)return T('audio/aac','aac','audio');
@@ -981,16 +982,19 @@ function sniff(b){
   if(eq([0x50,0x4B,0x03,0x04]))return T('application/zip','zip','other');
   if(eq([0x1F,0x8B]))return T('application/gzip','gz','other');
   if(eq([0x37,0x7A,0xBC,0xAF,0x27,0x1C]))return T('application/x-7z-compressed','7z','other');
-  if(asc('Rar!'))return T('application/vnd.rar','rar','other');
-  if(asc('wOF2'))return T('font/woff2','woff2','other');
-  if(asc('wOFF'))return T('font/woff','woff','other');
-  if(asc('SQLite format 3'))return T('application/vnd.sqlite3','sqlite','other');
+  if(asc('Rar!')&&(eq([0x1A,7,0],4)||eq([0x1A,7,1,0],4)))return T('application/vnd.rar','rar','other');
+  // WOFF / WOFF2 的 reserved 字段必须为零
+  if(b[14]===0&&b[15]===0){
+    if(asc('wOF2'))return T('font/woff2','woff2','other');
+    if(asc('wOFF'))return T('font/woff','woff','other');
+  }
+  if(asc('SQLite format 3')&&b[15]===0)return T('application/vnd.sqlite3','sqlite','other');
   if(eq([0x50,0x4B,0x05,0x06]))return T('application/zip','zip','other');
   if(asc('BZh')&&b[3]>=0x31&&b[3]<=0x39&&eq([0x31,0x41,0x59,0x26,0x53,0x59],4))return T('application/x-bzip2','bz2','other');
   if(eq([0xFD,0x37,0x7A,0x58,0x5A,0x00]))return T('application/x-xz','xz','other');
   if(eq([0x28,0xB5,0x2F,0xFD]))return T('application/zstd','zst','other');
   if(eq([0x00,0x61,0x73,0x6D,0x01,0x00,0x00,0x00]))return T('application/wasm','wasm','other');
-  if(asc('ustar',257))return T('application/x-tar','tar','other');
+  if(asc('ustar',257)&&(b[262]===0||eq([32,32,0],262)))return T('application/x-tar','tar','other');
   if(asc('MThd')&&n>=14&&b[4]===0&&b[5]===0&&b[6]===0&&b[7]===6)return T('audio/midi','mid','other');
   if(asc('FLV')&&n>=9&&b[3]===1)return T('video/x-flv','flv','other');
   if(eq([0x7F,0x45,0x4C,0x46]))return T('application/x-elf','elf','other');

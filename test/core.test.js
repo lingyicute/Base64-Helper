@@ -121,6 +121,26 @@ test('extOf：已知映射、结构化后缀与未知类型', () => {
   assert.equal(core.extOf('text/x-unknown-thing'), 'txt');
 });
 
+test('普通文本中的文件签名不会阻止文本解码', () => {
+  for (const text of ['OggS is a marker', 'fLaC song', 'Rar! hello', 'SQLite format 3 text',
+    'wOFF font', 'wOF2 font', 'x'.repeat(257) + 'ustar test']) {
+    const { info } = core.computeTask({ type: 'decode', input: core.bytesToB64(enc(text)) });
+    assert.equal(info.text, text);
+    assert.equal(info.mime, 'text/plain');
+  }
+});
+
+test('识别容器、数据库和字体的二进制头部', () => {
+  for (const [head, ext] of [
+    ['OggS\0', 'ogg'], ['fLaC\0\0\0\x22', 'flac'], ['fLaC\x80\0\0\x22', 'flac'],
+    ['Rar!\x1a\x07\0', 'rar'], ['Rar!\x1a\x07\x01\0', 'rar'], ['SQLite format 3\0', 'sqlite'],
+    ['wOFF\0\x01\0\0\0\0\0\x40\0\x01\0\0', 'woff'], ['wOF2OTTO\0\0\0\x40\0\x01\0\0', 'woff2'],
+    ['\0'.repeat(257) + 'ustar\x0000', 'tar'], ['\0'.repeat(257) + 'ustar  \0', 'tar'],
+  ]) {
+    assert.equal(core.sniff(Buffer.from(head, 'latin1')).ext, ext);
+  }
+});
+
 test('sniff 按文件头识别类型', () => {
   const mime = (b) => core.analyze(Uint8Array.from(b), null).mime;
   assert.equal(mime([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'image/png');
