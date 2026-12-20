@@ -1046,6 +1046,11 @@ function computeTask(request){
   }
   if(request.skipEmpty&&!request.input.trim())return{empty:true};
   const {bytes,mime}=decodeB64(request.input),info=analyze(bytes,mime);
+  // 文件下载使用原始字节，预览只需短文本，避免跨线程复制整篇内容
+  if(request.filePreview&&info.text!==null){
+    if(info.kind!=='text')info.text=null;
+    else if(info.text.length>2000)info.text=sliceSafe(info.text,2000)+'\n…';
+  }
   return{bytes,mime,info,inputChars:request.counts?countChars(request.input):0,
     outputChars:request.counts&&info.text!==null?countChars(info.text):0};
 }
@@ -1079,7 +1084,7 @@ function getProcessor(){
   if(processor||workerUnavailable)return processor;
   try{
     if(!processorSource){
-      const helpers=[bytesToB64,formatB64,percentToBytes,b64PayloadToBytes,decodeB64,extOf,kindOfMime,sniff,tryUtf8,analyze,countChars,computeTask];
+      const helpers=[sliceSafe,bytesToB64,formatB64,percentToBytes,b64PayloadToBytes,decodeB64,extOf,kindOfMime,sniff,tryUtf8,analyze,countChars,computeTask];
       processorSource='"use strict";\nconst encoder=new TextEncoder();\nconst EXT='+JSON.stringify(EXT)+';\n'+
         helpers.map(fn=>fn.toString()).join('\n')+`\n
         self.onmessage=function(event){
@@ -1191,7 +1196,7 @@ function setPreview(c,bytes,info,withText){
     el.src=url;c.appendChild(el);
   }else if(withText&&info.text!==null&&info.text!==''){
     const pre=document.createElement('pre');
-    pre.textContent=info.text.length>2000?sliceSafe(info.text,2000)+'\n…':info.text;c.appendChild(pre);
+    pre.textContent=info.text;c.appendChild(pre);
   }
 }
 
@@ -1504,14 +1509,14 @@ function runDec(){
     setSupport(decSupport,dec.fileText===''?'所选文件是空的，没有可解码的内容':'',dec.fileText==='');return;
   }
   dec.pending=true;setAttr(decField,'aria-busy',true);
-  const request={type:'decode',input:src,skipEmpty:true};
+  const request={type:'decode',input:src,skipEmpty:true,filePreview:true};
   if(needsBackgroundTask(request))setBusy(decProgress,true);
   dispatchTask('file-decode',request,result=>{
     setBusy(decProgress,false);
     dec.pending=false;setAttr(decField,'aria-busy',false);setFieldError(decField,false);
     if(result.empty){clearPreview(decPreview);decResult.hidden=true;setSupport(decSupport,'');return}
     const {bytes,mime,info}=result;
-    dec.bytes=bytes;dec.info=info;
+    dec.bytes=bytes;dec.info={mime:info.mime,ext:info.ext};
     setSupport(decSupport,'解码成功 · '+fmtBytes(bytes.length));
     $('#decType').textContent=info.mime;
     $('#decMeta').textContent=fmtBytes(bytes.length)+' · 建议扩展名 .'+info.ext+(mime?' · 来自 Data URI':'');

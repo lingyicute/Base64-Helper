@@ -219,6 +219,12 @@ test('Worker 源码只依赖 helpers 列表中的函数（在隔离上下文中�
   assert.equal(d.result.info.mime, 'image/png');
   assert.equal(run({ type: 'format', input: 'QUJD', opts: { datauri: true }, mime: 'text/plain' }).result.out, 'data:text/plain;base64,QUJD');
   assert.equal(run({ type: 'decode', input: 'data:,%E4%BD%A0' }).result.info.text, '你');
+  const text = 'a'.repeat(1999) + '😀' + '后'.repeat(100000);
+  const input = Buffer.from(text).toString('base64');
+  const file = run({ type: 'decode', input, filePreview: true }).result;
+  assert.equal(file.info.text, 'a'.repeat(1999) + '\n…');
+  assert.equal(Buffer.from(file.bytes).toString(), text);
+  assert.equal(run({ type: 'decode', input, counts: true }).result.info.text, text);
   const bad = run({ type: 'decode', input: 'QU*D', counts: true });
   assert.match(bad.error, /第 3 个字符/);
   assert.equal(bad.inputChars, 4);
